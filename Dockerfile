@@ -23,7 +23,7 @@ RUN apt-get -qqy update \
     default-libmysqlclient-dev \
     expect \
     git \
-    google-cloud-sdk \
+    google-cloud-cli \
     iptables \
     jq \
     libssl-dev \
