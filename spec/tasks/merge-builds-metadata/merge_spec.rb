@@ -372,5 +372,47 @@ RSpec.describe 'merge-builds-metadata/merge.sh' do
         expect(data['sha256']).to eq(sha)
       end
     end
+
+    it 'logs each rebuilt JSON as updated' do
+      stdout, = run_merge(@tmpdir)
+      expect(stdout).to include('[merge]   updated: binary-builds-new/r/4.6.2-cflinuxfs4.json')
+      expect(stdout).to include('[merge]   updated: binary-builds-new/r/4.6.2-cflinuxfs5.json')
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Scenario 9: rebuild that produces byte-identical JSONs (seeded like the real
+  # task) → nothing copied, no commit. Guards against an "always copy" regression.
+  # ---------------------------------------------------------------------------
+  context 'when an already-recorded version is rebuilt with byte-identical JSONs' do
+    before do
+      setup_builds_repo(existing_files: [
+                          ->(p) { write_builds_json(p, dep: 'r', version: '4.6.2', stack: 'cflinuxfs4', sha256: 'same4') },
+                          ->(p) { write_builds_json(p, dep: 'r', version: '4.6.2', stack: 'cflinuxfs5', sha256: 'same5') }
+                        ])
+      setup_merged_repo
+      setup_stack_dir('cflinuxfs4', dep: 'r', version: '4.6.2', sha256: 'same4', seed_from_builds: true)
+      setup_stack_dir('cflinuxfs5', dep: 'r', version: '4.6.2', sha256: 'same5', seed_from_builds: true)
+    end
+
+    it 'makes no new commit and copies nothing' do
+      stdout, _, status = run_merge(@tmpdir)
+      expect(status).to be_success
+      merged = File.join(@tmpdir, 'merged-builds-metadata')
+      expect(commit_count(merged)).to eq(commit_count(File.join(@tmpdir, 'builds')))
+      expect(stdout).to include('[merge] Copied 0 new or rebuilt JSON file(s) from cflinuxfs4-builds-metadata')
+      expect(stdout).to include('[merge] Copied 0 new or rebuilt JSON file(s) from cflinuxfs5-builds-metadata')
+    end
+
+    it 'logs unchanged files only when DEBUG=true' do
+      quiet, = run_merge(@tmpdir)
+      expect(quiet).not_to include('unchanged:')
+
+      debug, = Open3.capture3(
+        { 'GIT_USER_EMAIL' => 'ci@example.com', 'GIT_USER_NAME' => 'CI Bot', 'DEBUG' => 'true' },
+        'bash', MERGE_SH, chdir: @tmpdir
+      )
+      expect(debug).to include('[merge]   unchanged: binary-builds-new/r/4.6.2-cflinuxfs4.json')
+    end
   end
 end
