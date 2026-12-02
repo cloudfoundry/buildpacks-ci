@@ -20,18 +20,23 @@ for stack_dir in *-builds-metadata; do
   [[ "${stack_dir}" == "merged-builds-metadata" ]] && continue
   [[ -d "${stack_dir}/binary-builds-new" ]] || continue
 
-  # Count new files with a dry-run BEFORE the real copy.
-  # -v is required: without it rsync emits no per-file output and grep -c
-  # always returns 0. The destination dir may not exist yet (first run), so
-  # rsync lists it as "created directory" — grep -c '\.json$' filters that out.
-  count=$(rsync -av --ignore-existing --dry-run \
-    "${stack_dir}/binary-builds-new/" \
-    "merged-builds-metadata/binary-builds-new/" 2>/dev/null | grep -c '\.json$' || true)
+  # Each stack dir is seeded with the full builds/ checkout by build-binary/build.sh
+  # before it writes its own JSON, so it also carries stale copies of every other
+  # file. Copy only files whose content differs from builds/ — i.e. the JSON this
+  # stack actually wrote — so new versions and rebuilds of an existing version
+  # are both recorded, while stale seed copies never overwrite another stack's
+  # fresh JSON. Content is compared (not size+mtime) because a rebuilt JSON often
+  # has the same size as the one it replaces.
+  count=0
+  while IFS= read -r -d '' src; do
+    rel="${src#"${stack_dir}/"}"
+    cmp -s "${src}" "builds/${rel}" && continue
+    mkdir -p "merged-builds-metadata/$(dirname "${rel}")"
+    cp -p "${src}" "merged-builds-metadata/${rel}"
+    count=$((count + 1))
+  done < <(find "${stack_dir}/binary-builds-new" -type f -name '*.json' -print0)
 
-  echo "[merge] Copying JSON files from ${stack_dir} (${count} new file(s))..."
-  rsync -a --ignore-existing \
-    "${stack_dir}/binary-builds-new/" \
-    "merged-builds-metadata/binary-builds-new/"
+  echo "[merge] Copied ${count} new or rebuilt JSON file(s) from ${stack_dir}"
 done
 
 pushd merged-builds-metadata >/dev/null
@@ -42,7 +47,7 @@ pushd merged-builds-metadata >/dev/null
 git add binary-builds-new/
 
 if git diff --cached --quiet; then
-  echo "[merge] No changes staged — all versions already present in builds repo"
+  echo "[merge] No changes staged — builds repo already up to date"
 else
   FILES=$(git diff --cached --name-only | tr '\n' ' ')
   git commit -m "Merge builds metadata: ${FILES}"

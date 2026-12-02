@@ -101,9 +101,16 @@ RSpec.describe 'merge-builds-metadata/merge.sh' do
     merged
   end
 
-  def setup_stack_dir(stack, dep:, version:, sha256: 'abc123')
+  def setup_stack_dir(stack, dep:, version:, sha256: 'abc123', seed_from_builds: false)
     stack_dir = File.join(@tmpdir, "#{stack}-builds-metadata")
     # Stack dirs are plain task output dirs — NOT git repos, just copied files.
+    # build-binary/build.sh seeds them with the full builds/ checkout before
+    # writing its own JSON, so they also carry stale copies of every other file.
+    if seed_from_builds
+      FileUtils.mkdir_p(stack_dir)
+      seed = File.join(@tmpdir, 'builds', 'binary-builds-new')
+      FileUtils.cp_r(seed, stack_dir, preserve: true) if File.directory?(seed)
+    end
     write_builds_json(stack_dir, dep: dep, version: version, stack: stack, sha256: sha256)
     stack_dir
   end
@@ -320,6 +327,49 @@ RSpec.describe 'merge-builds-metadata/merge.sh' do
       %w[cflinuxfs4 cflinuxfs5 cflinuxfs6].each do |stack|
         path = File.join(merged, 'binary-builds-new', 'python', "3.12.0-#{stack}.json")
         expect(File.exist?(path)).to be true
+      end
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Scenario 8: rebuild of an already-recorded version (e.g. manually triggered
+  # after a binary-builder fix). Stack dirs are seeded from builds/ like
+  # build-binary/build.sh does, so each one also carries the stale JSON of the
+  # other stack. The rebuilt JSONs must replace the recorded ones.
+  # ---------------------------------------------------------------------------
+  context 'when an already-recorded version is rebuilt with a new artifact' do
+    before do
+      setup_builds_repo(existing_files: [
+                          ->(p) { write_builds_json(p, dep: 'r', version: '4.6.2', stack: 'cflinuxfs4', sha256: 'old4') },
+                          ->(p) { write_builds_json(p, dep: 'r', version: '4.6.2', stack: 'cflinuxfs5', sha256: 'old5') },
+                          ->(p) { write_builds_json(p, dep: 'node', version: '22.0.0', stack: 'cflinuxfs4') }
+                        ])
+      setup_merged_repo
+      setup_stack_dir('cflinuxfs4', dep: 'r', version: '4.6.2', sha256: 'new4', seed_from_builds: true)
+      setup_stack_dir('cflinuxfs5', dep: 'r', version: '4.6.2', sha256: 'new5', seed_from_builds: true)
+    end
+
+    it 'exits successfully' do
+      _, _, status = run_merge(@tmpdir)
+      expect(status).to be_success
+    end
+
+    it 'commits both rebuilt JSONs in a single commit' do
+      run_merge(@tmpdir)
+      merged = File.join(@tmpdir, 'merged-builds-metadata')
+      expect(commit_count(merged)).to eq(commit_count(File.join(@tmpdir, 'builds')) + 1)
+      expect(last_commit_files(merged)).to contain_exactly(
+        'binary-builds-new/r/4.6.2-cflinuxfs4.json',
+        'binary-builds-new/r/4.6.2-cflinuxfs5.json'
+      )
+    end
+
+    it 'writes the rebuilt sha256 for each stack (stale seed copies do not win)' do
+      run_merge(@tmpdir)
+      merged = File.join(@tmpdir, 'merged-builds-metadata')
+      { 'cflinuxfs4' => 'new4', 'cflinuxfs5' => 'new5' }.each do |stack, sha|
+        data = JSON.parse(File.read(File.join(merged, 'binary-builds-new', 'r', "4.6.2-#{stack}.json")))
+        expect(data['sha256']).to eq(sha)
       end
     end
   end
