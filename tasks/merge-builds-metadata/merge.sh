@@ -30,7 +30,12 @@ for stack_dir in *-builds-metadata; do
   count=0
   while IFS= read -r -d '' src; do
     rel="${src#"${stack_dir}/"}"
-    cmp -s "${src}" "builds/${rel}" && continue
+    if cmp -s "${src}" "builds/${rel}"; then
+      [[ "${DEBUG:-}" == "true" ]] && echo "[merge]   unchanged: ${rel}"
+      continue
+    fi
+    if [[ -e "builds/${rel}" ]]; then reason="updated"; else reason="new"; fi
+    echo "[merge]   ${reason}: ${rel}"
     mkdir -p "merged-builds-metadata/$(dirname "${rel}")"
     cp -p "${src}" "merged-builds-metadata/${rel}"
     count=$((count + 1))
