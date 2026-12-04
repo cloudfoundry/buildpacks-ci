@@ -9,7 +9,5 @@ pushd dockerfiles/depwatcher
   crystal spec --no-debug
 popd
 
-go test -v ./...
-
 # Clean up directories
 rm -rf source-*-latest

@@ -87,8 +87,10 @@ buildpacks:
 - `latest` — always track the single latest version
 - named lines — e.g. `node-lts`
 
-**`deprecation_date`** — when this version line reaches end of life. Used to open tracker
-stories warning that the line is approaching EOL. Set to `""` if unknown or not applicable.
+**`deprecation_date`** — when this version line reaches end of life. Written to the buildpack
+manifest's `dependency_deprecation_dates`, where the buildpack's `dependency-deprecation-reminder`
+GitHub Actions workflow picks it up to open issues warning that the line is approaching EOL.
+Set to `""` if unknown or not applicable.
 
 **`link`** — URL to the upstream EOL policy page. Included in deprecation notices.
 

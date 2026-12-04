@@ -260,10 +260,10 @@ A: The pipeline tracks EOL dates through the `deprecation_date` field in config.
      link: https://golang.org/doc/devel/release.html
    ```
 
-2. **Automated warning (if configured):** There's a task (`generate-dependency-deprecation-github-issue`) that can create GitHub issues **30 days before** the deprecation date with:
-   - Issue title: "Deprecation: [buildpack-name] dependency version X.Y after YYYY-MM-DD"
-   - Checklist for maintainers to confirm or update the date
-   - Automatic addition to project board (if configured)
+2. **Automated warning:** The `update-buildpack-dependency` task copies the date into the buildpack's `manifest.yml` (`dependency_deprecation_dates`). Each buildpack runs the `dependency-deprecation-reminder` workflow from [buildpacks-github-config](https://github.com/cloudfoundry/buildpacks-github-config/blob/main/buildpack/.github/workflows/dependency-deprecation-reminder.yml) weekly, which:
+   - Lists dependencies deprecated within the next **10 days** (the template default; a buildpack may override `buffer-days`)
+   - Opens a "Dependency Deprecation Alert" issue labeled `dependency-deprecation`, or comments on the existing one
+   - Adds the issue to the [CF buildpacks project](https://github.com/orgs/cloudfoundry/projects/37) under the "Dependency Deprecations" workstream
    
 3. **Manual monitoring:** Even without automation:
    - Review `deprecation_date` fields in config.yml periodically
