@@ -1,0 +1,54 @@
+name: Bump Ruby Version
+
+on:
+  schedule:
+    - cron: '0 0 * * 1'  # weekly
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bump-ruby-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up latest stable Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ruby
+
+      - name: Bump Ruby version
+        id: bump
+        run: |
+          version="$(ruby -e 'print RUBY_VERSION')"
+          minor="$(ruby -e 'print RUBY_VERSION.split(".").first(2).join(".")')"
+          echo "${version}" > .ruby-version
+          sed -i "s/^ruby .*/ruby '~> ${minor}'/" Gemfile
+          sed -i "s/mise use -g ruby@[0-9.]*/mise use -g ruby@${minor}/" Dockerfile
+          gem install bundler --no-document
+          bundler_version="$(ruby -e 'print Gem::Specification.find_all_by_name("bundler").map(&:version).max')"
+          # Invoke the new Bundler explicitly; otherwise it re-execs the version locked in BUNDLED WITH.
+          bundle "_${bundler_version}_" update --ruby --bundler="${bundler_version}"
+          echo "ruby-version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Run specs
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.com
+          bundle exec rspec --tag ~fly
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          commit-message: "Bump Ruby version to ${{ steps.bump.outputs.ruby-version }}"
+          committer: "cf-buildpacks-eng <7128213+cf-buildpacks-eng@users.noreply.github.com>"
+          author: "cf-buildpacks-eng <7128213+cf-buildpacks-eng@users.noreply.github.com>"
+          token: ${{ secrets.CF_BOT_GITHUB_TOKEN }}
+          title: "Bump Ruby version to ${{ steps.bump.outputs.ruby-version }}"
+          branch: bump-ruby-version
+          body: |
+            Automated PR to bump the Ruby version to `${{ steps.bump.outputs.ruby-version }}` in `.ruby-version`, `Gemfile`, `Gemfile.lock` and `Dockerfile`.
+
+            Specs passed in the bump workflow.
