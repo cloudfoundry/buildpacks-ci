@@ -1,0 +1,39 @@
+name: Unit Tests
+
+on:
+  pull_request:
+  push:
+    branches: [ master ]
+
+permissions:
+  contents: read
+
+jobs:
+  depwatcher-go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dockerfiles/depwatcher-go
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: dockerfiles/depwatcher-go/go.mod
+          cache-dependency-path: dockerfiles/depwatcher-go/go.sum
+      - run: go test ./...
+
+  rspec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Newer runner images only ship the latest patch of each series, so use major.minor.
+      - id: ruby
+        run: echo "version=$(cut -d. -f1,2 .ruby-version)" >> "$GITHUB_OUTPUT"
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ steps.ruby.outputs.version }}
+          bundler-cache: true
+      - run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.com
+      - run: bundle exec rspec --tag ~fly

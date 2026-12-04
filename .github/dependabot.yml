@@ -1,0 +1,33 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /dockerfiles/depwatcher-go
+    schedule:
+      interval: weekly
+    groups:
+      depwatcher-go:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /dockerfiles/depwatcher-go
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: bundler
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      gems:
+        patterns: ["*"]
+    ignore:
+      # Pinned on purpose in Gemfile.
+      - dependency-name: bump
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
