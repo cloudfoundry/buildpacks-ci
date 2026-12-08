@@ -213,7 +213,6 @@ dependencies:
     buildpacks:
       ruby:
         lines:
-          - line: 9.4.X
           - line: 10.0.X
           - line: 10.1.X
     source_type: jruby
