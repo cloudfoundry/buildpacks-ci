@@ -299,6 +299,31 @@ resources:
   #@ end
 
 jobs:
+  - name: bump-version
+    serial: true
+    max_in_flight: 1
+    public: true
+    plan:
+      - in_parallel:
+        - get: buildpacks-ci
+        - get: buildpack
+          resource: buildpack
+          trigger: true
+          params:
+            fetch_tags: true
+      - task: bump-buildpack-version
+        file: buildpacks-ci/tasks/bump-buildpack-version/task.yml
+        params:
+          LANGUAGE: #@ data.values.language
+          GIT_USER_EMAIL: ((cf-buildpacks-app-runtime-interfaces-email))
+          GIT_USER_NAME: ((cf-buildpacks-app-runtime-interfaces-name))
+      #! Pushing the same resource (even as a no-op) marks the resulting commit
+      #! as passed by this job, so specs/detect only run on the bumped commit.
+      - put: buildpack
+        params:
+          repository: buildpack
+          rebase: true
+
   - name: specs-unit
     serial: true
     public: true
@@ -309,6 +334,8 @@ jobs:
           - get: buildpack
             resource: buildpack
             trigger: true
+            passed:
+              - bump-version
         - do:
           - task: ginkgo
             file: buildpacks-ci/tasks/run-buildpack-unit-specs/task.yml

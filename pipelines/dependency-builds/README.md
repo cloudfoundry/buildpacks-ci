@@ -102,6 +102,20 @@ version filter alone is not precise enough.
   match: 8.1.\d+
 ```
 
+**`major_version_lines`** — set to `true` when each declared line is effectively an
+upstream major release even though the pattern looks minor. Used by the Go buildpack,
+where the lines are `1.25.X`, `1.26.X`, ... but every `1.NN` is a major Go release.
+The `bump-version` job uses this to decide whether removing a line is a minor or major
+buildpack bump.
+
+```yaml
+buildpacks:
+  go:
+    major_version_lines: true
+    lines:
+      - line: 1.25.X
+```
+
 **`removal_strategy`** — how old versions of this dependency are pruned from the buildpack
 manifest when a new version is added. Set per buildpack, since different buildpacks may have
 different retention policies for the same dependency.
