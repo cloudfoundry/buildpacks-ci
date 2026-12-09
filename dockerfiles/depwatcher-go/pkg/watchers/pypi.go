@@ -23,6 +23,10 @@ type pypiRelease struct {
 	MD5Digest   string            `json:"md5_digest"`
 	PackageType string            `json:"packagetype"`
 	Size        int64             `json:"size"`
+	// RequiresPython is the per-file PEP 440 Requires-Python marker.
+	// Captured here so a follow-up PR can filter candidate versions by
+	// the target Python version; this field is not consumed yet.
+	RequiresPython string `json:"requires_python"`
 }
 
 func NewPyPIWatcher(client base.HTTPClient) *PyPIWatcher {
