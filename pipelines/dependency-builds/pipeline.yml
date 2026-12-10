@@ -49,6 +49,14 @@
 #@   return line in lines
 #@ end
 
+#! Per-dep override for the stack image used when any_stack: true.
+#! Falls back to the global any_stack_build_stack for deps that don't opt in.
+#! Useful when a noarch dependency can only be built on a newer interpreter
+#! than the global default — e.g. pipenv requires Python >= 3.11 (cflinuxfs5).
+#@ def any_stack_build_stack_for(dep):
+#@   return getattr(dep, "any_stack_build_stack", data.values.any_stack_build_stack)
+#@ end
+
 #@ def get_all_version_lines(dep):
 #@   lines = []
 #@   for bp_name in dep["buildpacks"]:
@@ -333,7 +341,7 @@ jobs:
     #@ end
     #@ images_to_get = []
     #@ for stack in build_stacks:
-    #@   img = data.values.any_stack_build_stack if stack == "any-stack" else stack
+    #@   img = any_stack_build_stack_for(dep) if stack == "any-stack" else stack
     #@   if img not in images_to_get:
     #@     images_to_get.append(img)
     #@   end
@@ -347,7 +355,7 @@ jobs:
     #@ for stack in build_stacks:
     - do:
       - task: #@ "build-binary-{}".format(stack)
-        image: #@ "{}-image".format(data.values.any_stack_build_stack if stack == "any-stack" else stack)
+        image: #@ "{}-image".format(any_stack_build_stack_for(dep) if stack == "any-stack" else stack)
         file: buildpacks-ci/tasks/build-binary/build.yml
         timeout: #@ getattr(dep, "build_timeout", "3h")
         attempts: 2
@@ -356,7 +364,7 @@ jobs:
           builds-artifacts: #@ "{}-builds-metadata".format(stack)
         params:
           STACK: #@ stack
-          ANY_STACK_BUILD_STACK: #@ data.values.any_stack_build_stack
+          ANY_STACK_BUILD_STACK: #@ any_stack_build_stack_for(dep)
           SKIP_COMMIT: #@ "true" if len(build_stacks) > 1 else "false"
       #@ if not getattr(dep, "third_party_hosted", False):
       - put: #@ "buildpacks-bucket-{}-{}".format(dep_name, stack)
