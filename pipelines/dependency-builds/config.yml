@@ -362,6 +362,13 @@ dependencies:
         lines:
           - line: latest
     source_type: pypi
+    #! pipenv is a pure-Python (noarch) package. Build it once on cflinuxfs5 so
+    #! the build-time `pip3 download` runs under Python 3.12 (Ubuntu 24.04).
+    #! cflinuxfs4 ships Python 3.10, which upstream pipenv dropped in 2026.10.5
+    #! (Requires-Python >= 3.11). The python-buildpack's own Python lines
+    #! start at 3.11.X, so the artifact runs happily on both stacks.
+    any_stack: true
+    any_stack_build_stack: cflinuxfs5
     versions_to_keep: 2
   python:
     buildpacks:
