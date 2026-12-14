@@ -175,6 +175,9 @@ dependencies:
   go:
     buildpacks:
       go:
+        #! Go only ever has a leading major of 1, so each 1.NN line behaves
+        #! like upstream's major release for version-bump severity.
+        major_version_lines: true
         lines:
           #! go version lines lose support when two newer major releases exist
           #! for example, 1.23.X loses support when 1.25 releases (1.24 and 1.25 are the two newer versions)

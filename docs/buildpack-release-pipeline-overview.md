@@ -149,6 +149,155 @@ Version is stored in the `VERSION` file in the buildpack repository:
 
 The `[ci skip]` prefix prevents the version bump commit from triggering a new pipeline run (avoiding infinite loops).
 
+#### Automatic Version Bump (Dependency Lines)
+
+The `bump-version` job runs on every push to the buildpack branch, before
+`specs-unit` and `detect-new-version-and-upload-artifacts`. It compares
+`manifest.yml` at `HEAD` with the last semver release tag (`v<version>`) using
+the dependency version lines declared in
+`pipelines/dependency-builds/config.yml`:
+
+| Change since the last release tag | Buildpack bump |
+|---|---|
+| Patch update within an existing dependency line | patch (`ship-it`, unchanged) |
+| Add a dependency version line (minor or major) | **minor** |
+| Remove a minor dependency version line | **minor** |
+| Remove a major version line that is end-of-life | **minor** |
+| Remove a major version line that is not end-of-life | **major** |
+| Change a dependency's default version (patch / minor / major) | patch / **minor** / **major** |
+| `latest` / `node-lts` / date-based dependency | patch (no line concept) |
+
+This follows [Paketo RFC 0029](https://github.com/paketo-buildpacks/rfcs/blob/main/text/0029-semantic-versioning.md).
+The most significant event wins (`major` > `minor` > `patch`).
+
+A removal is a major removal when it drops the buildpack's last declared line
+for that dependency's major version (for example removing Ruby `4.0` while only
+`3.x` lines remain). Removing one minor line while another line of the same
+major remains is minor. Go is a special case: its lines look like `1.25.X`, but
+every Go release shares major `1`, so the Go entry in
+`pipelines/dependency-builds/config.yml` sets `major_version_lines: true` and
+each `1.NN` line is treated as its own major.
+
+End-of-life is read from `dependency_deprecation_dates` in the buildpack's
+`manifest.yml`, falling back to the `deprecation_date` on the matching line in
+`pipelines/dependency-builds/config.yml`. A line is end-of-life when its date
+is today or earlier. When a major line has no deprecation date it is treated as
+not end-of-life (`major` bump). Default-version changes are only tracked for
+dependencies that have declared numeric lines; `latest` dependencies remain
+patch-managed by `ship-it`.
+
+When a bump is required, the job writes the new `VERSION`, prepends a
+`CHANGELOG` entry, commits without `[ci skip]`, and pushes the commit through
+the `buildpack` resource. Because the same resource is pushed from inside the
+job, `specs-unit` → switchblade → `detect-new-version-and-upload-artifacts`
+run on the bumped commit. On that commit the job sees that `VERSION` already
+satisfies the required bump and does not commit again, so there is no loop.
+
+The bump is "at least": if `VERSION` is already higher (a manual bump or an
+earlier automatic bump), it is left alone. `ship-it` remains manual and still
+patch-bumps after a release.
+
+#### Worked Examples
+
+The examples below show the manifest change, the policy decision, and the
+resulting `VERSION` change. They mirror the scenarios covered by
+`spec/tasks/bump-buildpack-version/bump_version_spec.rb`.
+
+**1. Add a language line → minor**
+
+```yaml
+# manifest.yml
+dependencies:
+  - name: python
+    version: 3.11.9
+  - name: python
+    version: 3.12.7      # new line: 3.12.x
+```
+
+`3.12.x` is a new declared line, so the buildpack gets a minor bump
+(`1.10.45 → 1.11.0`). A patch-only update such as `3.11.9 → 3.11.10` stays
+with `ship-it`.
+
+**2. Remove an end-of-life line → minor**
+
+```yaml
+# manifest.yml
+dependency_deprecation_dates:
+  - name: ruby
+    version_line: 3.2.x
+    date: 2026-03-31
+```
+
+Removing `ruby 3.2.x` after its deprecation date (today is later than
+`2026-03-31`) is expected housekeeping, so it is a minor bump
+(`1.9.3 → 1.10.0`).
+
+**3. Remove a live major line and move the default → major**
+
+```yaml
+# manifest.yml, before
+dependencies:
+  - name: openjdk
+    version: 8.0.442
+  - name: openjdk
+    version: 17.0.12
+default_versions:
+  - name: openjdk
+    version: 8.x
+
+# after: the 8.x line is removed and the default moves to 17.x
+```
+
+Java 8 is still supported (no deprecation date), so dropping the last `8.x`
+line is a breaking change. The default move from `8.x` to `17.x` crosses a
+declared major line. Both are major, so `5.1.5 → 6.0.0`.
+
+**4. Move Go's default line → major**
+
+```yaml
+# manifest.yml
+default_versions:
+  - name: go
+    version: 1.25.x      # was 1.24.x
+```
+
+Go lines are `1.NN`, but `pipelines/dependency-builds/config.yml` marks the
+`go` dependency with `major_version_lines: true`. Each `1.NN` line is treated
+as a major, so `1.24.x → 1.25.x` is a major bump (`1.10.45 → 2.0.0`) even
+though plain semver would call it minor.
+
+**5. Patch update inside an existing line → patch (unchanged)**
+
+```yaml
+# manifest.yml
+dependencies:
+  - name: nginx
+    version: 1.27.3      # was 1.27.2
+```
+
+No line is added or removed and the default does not change, so the
+`bump-version` job stays out of the way. `ship-it` continues to patch-bump
+(`1.10.49 → 1.10.50`) after the release.
+
+**6. Default version changes by semver component**
+
+```yaml
+default_versions:
+  - name: python
+    version: 3.12.6      # was 3.12.5  → patch
+  - name: python
+    version: 3.12.x      # was 3.11.x  → minor
+  - name: openjdk
+    version: 17.x        # was 8.x     → major
+```
+
+**7. Nothing to do**
+
+- No manifest change since the last `vX.Y.Z` tag → no bump.
+- No strict semver tag yet → the job logs a skip.
+- `VERSION` is already at or above the target (for example a manual bump)
+  → the job leaves it alone and does not lower the floor.
+
 ### 4. **Stacks**
 
 Buildpacks must work on multiple CF stacks:
@@ -353,9 +502,15 @@ Real CF tests use GCP resources (compute, networking) and take ~3 hours. Use jud
 
 ## Common Operations
 
-### Manual Version Bump (Minor/Major)
+### Manual Version Bump (Override)
 
-**When to do this:** Before a release that includes breaking changes or new features
+**When to do this:** When you need a specific version that the automatic policy
+does not choose (for example a breaking change unrelated to a dependency line,
+or a version higher than the automatic target). The `bump-version` job applies
+the Paketo-based rules above, including automatic major bumps for removal of a
+non-end-of-life major line and for a major default-version change. A manual
+`VERSION` bump is always authoritative: the job treats it as a floor and will
+not lower it.
 
 **Steps:**
 
