@@ -1,0 +1,12 @@
+---
+language: python
+dependencies:
+- name: miniconda
+  version: 25.1.0-0
+  uri: https://buildpacks.cloudfoundry.org/dependencies/miniconda/miniconda_25.1.0-0_linux_x64_any-stack_22222222.tgz
+  sha256: '2222222222222222222222222222222222222222222222222222222222222222'
+  cf_stacks:
+  - cflinuxfs4
+  - cflinuxfs5
+  source: https://github.com/conda/conda/archive/25.1.0-0.tar.gz
+  source_sha256: '3333333333333333333333333333333333333333333333333333333333333333'

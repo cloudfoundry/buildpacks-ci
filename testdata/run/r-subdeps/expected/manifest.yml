@@ -1,0 +1,56 @@
+---
+language: r
+default_versions: []
+dependency_deprecation_dates:
+dependencies:
+- name: r
+  version: 4.3.3
+  uri: https://buildpacks.cloudfoundry.org/dependencies/r/r_4.3.3_linux_x64_cflinuxfs4_11111111.tgz
+  sha256: 1111111111111111111111111111111111111111111111111111111111111111
+  cf_stacks:
+  - cflinuxfs4
+  source: https://cran.r-project.org/src/base/R-4/R-4.3.3.tar.gz
+  source_sha256: 2222222222222222222222222222222222222222222222222222222222222222
+  dependencies:
+- name: r
+  version: 4.3.3
+  uri: https://buildpacks.cloudfoundry.org/dependencies/r/r_4.3.3_linux_x64_cflinuxfs5_11111111.tgz
+  sha256: 1111111111111111111111111111111111111111111111111111111111111111
+  cf_stacks:
+  - cflinuxfs5
+  source: https://cran.r-project.org/src/base/R-4/R-4.3.3.tar.gz
+  source_sha256: 2222222222222222222222222222222222222222222222222222222222222222
+- name: r
+  version: 4.3.4
+  uri: https://buildpacks.cloudfoundry.org/dependencies/r/r_4.3.4_linux_noarch_cflinuxfs4_33333333.tgz
+  sha256: '3333333333333333333333333333333333333333333333333333333333333333'
+  cf_stacks:
+  - cflinuxfs4
+  source: https://cran.r-project.org/src/base/R-4/R-4.3.4.tar.gz
+  source_sha256: '4444444444444444444444444444444444444444444444444444444444444444'
+  dependencies:
+  - name: forecast
+    version: 9.1.0
+    source: https://cran.r-project.org/src/contrib/forecast_9.1.0.tar.gz
+    source_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  - name: plumber
+    version: 1.3.4
+    source: https://cran.r-project.org/src/contrib/plumber_1.3.4.tar.gz
+    source_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+- name: r
+  version: 4.3.4
+  uri: https://buildpacks.cloudfoundry.org/dependencies/r/r_4.3.4_linux_noarch_cflinuxfs5_33333333.tgz
+  sha256: '3333333333333333333333333333333333333333333333333333333333333333'
+  cf_stacks:
+  - cflinuxfs5
+  source: https://cran.r-project.org/src/base/R-4/R-4.3.4.tar.gz
+  source_sha256: '4444444444444444444444444444444444444444444444444444444444444444'
+  dependencies:
+  - name: forecast
+    version: 9.1.0
+    source: https://cran.r-project.org/src/contrib/forecast_9.1.0.tar.gz
+    source_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  - name: plumber
+    version: 1.3.4
+    source: https://cran.r-project.org/src/contrib/plumber_1.3.4.tar.gz
+    source_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb

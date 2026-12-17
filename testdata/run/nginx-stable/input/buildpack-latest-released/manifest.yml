@@ -1,0 +1,47 @@
+---
+language: nginx
+default_versions:
+- name: nginx
+  version: 1.26.x
+version_lines:
+  mainline: 1.29.x
+  stable: 1.26.x
+dependency_deprecation_dates:
+- version_line: 1.26.x
+  name: nginx
+  date: 2027-01-01
+  link: http://nginx.org/
+dependencies:
+- name: nginx
+  version: 1.26.2
+  uri: https://buildpacks.cloudfoundry.org/dependencies/nginx/nginx_1.26.2_linux_x64_cflinuxfs4_11111111.tgz
+  sha256: 1111111111111111111111111111111111111111111111111111111111111111
+  cf_stacks:
+  - cflinuxfs4
+  source: https://example.com/nginx-1.26.2.tar.gz
+  source_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+- name: nginx
+  version: 1.26.2
+  uri: https://buildpacks.cloudfoundry.org/dependencies/nginx/nginx_1.26.2_linux_x64_cflinuxfs5_11111111.tgz
+  sha256: 1111111111111111111111111111111111111111111111111111111111111111
+  cf_stacks:
+  - cflinuxfs5
+  source: https://example.com/nginx-1.26.2.tar.gz
+  source_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+- name: nginx
+  version: 1.27.5
+  uri: https://buildpacks.cloudfoundry.org/dependencies/nginx/nginx_1.27.5_linux_x64_cflinuxfs4_22222222.tgz
+  sha256: 2222222222222222222222222222222222222222222222222222222222222222
+  cf_stacks:
+  - cflinuxfs4
+  source: https://example.com/nginx-1.27.5.tar.gz
+  source_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+- name: nginx
+  version: 1.27.5
+  uri: https://buildpacks.cloudfoundry.org/dependencies/nginx/nginx_1.27.5_linux_x64_cflinuxfs5_22222222.tgz
+  sha256: 2222222222222222222222222222222222222222222222222222222222222222
+  cf_stacks:
+  - cflinuxfs5
+  source: https://example.com/nginx-1.27.5.tar.gz
+  source_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+pre_package: scripts/build.sh

@@ -1,0 +1,6 @@
+VERSION_LINE: "8.5.X"
+VERSION_LINE_TYPE: "minor"
+REMOVAL_STRATEGY: "remove_all"
+DEPRECATION_DATE: "2028-12-31"
+DEPRECATION_LINK: "http://php.net/supported-versions.php"
+DEPRECATION_MATCH: "8.5.\\d+"

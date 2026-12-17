@@ -1,0 +1,12 @@
+---
+language: php
+dependencies:
+- name: appdynamics
+  version: 25.6.0-1000
+  uri: https://buildpacks.cloudfoundry.org/dependencies/appdynamics/appdynamics_25.6.0-1000_linux_noarch_any-stack_77777777.tar.bz2
+  sha256: '7777777777777777777777777777777777777777777777777777777777777777'
+  cf_stacks:
+  - cflinuxfs4
+  - cflinuxfs5
+  osl: https://docs.appdynamics.com/display/DASH/Legal+Notices
+  source_sha256: '8888888888888888888888888888888888888888888888888888888888888888'

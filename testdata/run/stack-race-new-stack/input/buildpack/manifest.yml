@@ -1,0 +1,19 @@
+---
+language: nodejs
+dependencies:
+- name: node
+  version: 22.22.0
+  uri: https://buildpacks.cloudfoundry.org/dependencies/node/node_22.22.0_linux_x64_cflinuxfs4_aaaaaaaa.tgz
+  sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  cf_stacks:
+  - cflinuxfs4
+  source: https://nodejs.org/dist/v22.22.0/node-v22.22.0.tar.gz
+  source_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+- name: node
+  version: 22.23.5
+  uri: https://buildpacks.cloudfoundry.org/dependencies/node/node_22.23.5_linux_x64_cflinuxfs4_eeeeeeee.tgz
+  sha256: eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+  cf_stacks:
+  - cflinuxfs4
+  source: https://example.com/node-22.23.5.tar.gz
+  source_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb

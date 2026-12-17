@@ -445,6 +445,8 @@ jobs:
       #@ else:
       - #@ "build-{}-{}".format(dep_name.lower(), line_hash["line"].lower())
       #@ end
+  - task: build-go-tasks
+    file: buildpacks-ci/tasks/build-go-tasks/task.yml
   - task: update-buildpack-dependency
     file: buildpacks-ci/tasks/update-buildpack-dependency/task.yml
     params:

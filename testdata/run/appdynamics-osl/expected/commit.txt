@@ -1,0 +1,3 @@
+Add appdynamics 25.6.0-1000, remove appdynamics 25.5.0-1371
+
+for stack(s) cflinuxfs4, cflinuxfs5

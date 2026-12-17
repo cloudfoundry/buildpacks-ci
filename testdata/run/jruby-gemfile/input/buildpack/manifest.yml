@@ -1,0 +1,12 @@
+---
+language: ruby
+dependencies:
+- name: jruby
+  version: 9.4.14.0
+  uri: https://buildpacks.cloudfoundry.org/dependencies/jruby/jruby_9.4.14.0_linux_noarch_any-stack_12345678.tgz
+  sha256: 7777777777777777777777777777777777777777777777777777777777777777
+  cf_stacks:
+  - cflinuxfs4
+  - cflinuxfs5
+  source: https://repo1.maven.org/jruby-complete-9.4.14.0.jar
+  source_sha256: 8888888888888888888888888888888888888888888888888888888888888888

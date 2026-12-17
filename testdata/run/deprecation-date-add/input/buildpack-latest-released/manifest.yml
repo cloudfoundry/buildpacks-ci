@@ -1,0 +1,40 @@
+---
+language: nodejs
+default_versions:
+- name: node
+  version: 22.x
+dependency_deprecation_dates:
+- version_line: 24.x.x
+  name: node
+  date: 2028-04-30
+  link: https://github.com/nodejs/Release
+- version_line: 3.13.x
+  name: python
+  date: 2029-10-10
+  link: https://www.python.org/dev/peps/
+dependencies:
+- name: node
+  version: 22.22.0
+  uri: https://buildpacks.cloudfoundry.org/dependencies/node/node_22.22.0_linux_x64_cflinuxfs4_aaaaaaaa.tgz
+  sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  cf_stacks:
+  - cflinuxfs4
+  source: https://nodejs.org/dist/v22.22.0/node-v22.22.0.tar.gz
+  source_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+- name: node
+  version: 22.22.0
+  uri: https://buildpacks.cloudfoundry.org/dependencies/node/node_22.22.0_linux_x64_cflinuxfs5_aaaaaaaa.tgz
+  sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  cf_stacks:
+  - cflinuxfs5
+  source: https://nodejs.org/dist/v22.22.0/node-v22.22.0.tar.gz
+  source_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+- name: yarn
+  version: 1.22.22
+  uri: https://buildpacks.cloudfoundry.org/dependencies/yarn/yarn_1.22.22_linux_noarch_any-stack_cccccccc.tgz
+  sha256: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  cf_stacks:
+  - cflinuxfs4
+  - cflinuxfs5
+  source: https://example.com/yarn.tgz
+  source_sha256: dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
