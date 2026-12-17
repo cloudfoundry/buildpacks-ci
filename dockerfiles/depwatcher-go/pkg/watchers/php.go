@@ -6,6 +6,7 @@ import (
 	"io"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
 
@@ -158,8 +159,14 @@ func (w *PHPWatcher) getLatestSupportedVersion() (string, error) {
 	return fmt.Sprintf("%s.%s", parts[0], parts[1]), nil
 }
 
+// phpReleasesURL adds a timestamp, because php.net's CDN caches each URL for up
+// to 30 days and would hide releases published since then.
+func phpReleasesURL(major, minor string) string {
+	return fmt.Sprintf("https://www.php.net/releases/index.php?json&version=%s.%s&max=1000&t=%d", major, minor, time.Now().Unix())
+}
+
 func (w *PHPWatcher) getReleasesFromJSON(major, minor string) ([]base.Internal, error) {
-	url := fmt.Sprintf("https://www.php.net/releases/index.php?json&version=%s.%s&max=1000", major, minor)
+	url := phpReleasesURL(major, minor)
 	resp, err := w.client.Get(url)
 	if err != nil {
 		return nil, fmt.Errorf("fetching PHP releases JSON: %w", err)
@@ -187,7 +194,7 @@ func (w *PHPWatcher) getReleasesFromJSON(major, minor string) ([]base.Internal, 
 }
 
 func (w *PHPWatcher) getSHA256FromJSON(ref, major, minor string) (string, error) {
-	url := fmt.Sprintf("https://www.php.net/releases/index.php?json&version=%s.%s&max=1000", major, minor)
+	url := phpReleasesURL(major, minor)
 	resp, err := w.client.Get(url)
 	if err != nil {
 		return "", err
