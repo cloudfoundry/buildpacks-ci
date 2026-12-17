@@ -119,12 +119,6 @@ dependencies:
     buildpacks:
       dotnet-core:
         lines:
-          - line: 8.0.X
-            deprecation_date: 2026-11-10
-            link: https://dotnet.microsoft.com/platform/support/policy/dotnet-core
-          - line: 9.0.X
-            deprecation_date: 2026-05-12
-            link: https://dotnet.microsoft.com/platform/support/policy/dotnet-core
           - line: 10.0.X
             deprecation_date: 2028-11-14
             link: https://dotnet.microsoft.com/platform/support/policy/dotnet-core
@@ -138,12 +132,6 @@ dependencies:
     buildpacks:
       dotnet-core:
         lines:
-          - line: 8.0.X
-            deprecation_date: 2026-11-10
-            link: https://dotnet.microsoft.com/platform/support/policy/dotnet-core
-          - line: 9.0.X
-            deprecation_date: 2026-05-12
-            link: https://dotnet.microsoft.com/platform/support/policy/dotnet-core
           - line: 10.0.X
             deprecation_date: 2028-11-14
             link: https://dotnet.microsoft.com/platform/support/policy/dotnet-core
@@ -157,12 +145,6 @@ dependencies:
     buildpacks:
       dotnet-core:
         lines:
-          - line: 8.0.X
-            deprecation_date: 2026-11-10
-            link: https://dotnet.microsoft.com/platform/support/policy/dotnet-core
-          - line: 9.0.X
-            deprecation_date: 2026-05-12
-            link: https://dotnet.microsoft.com/platform/support/policy/dotnet-core
           - line: 10.0.X
             deprecation_date: 2028-11-14
             link: https://dotnet.microsoft.com/platform/support/policy/dotnet-core
