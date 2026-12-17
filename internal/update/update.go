@@ -3,7 +3,7 @@ package update
 
 import (
 	"archive/tar"
-	"bytes"
+	"bufio"
 	"compress/gzip"
 	"fmt"
 	"io"
@@ -711,27 +711,71 @@ func subDependencyManifest(subDeps *manifest.Value) *manifest.Value {
 	return manifest.SeqValue(items...)
 }
 
+const (
+	phpModuleFetchTimeout  = 2 * time.Minute
+	phpModuleFetchAttempts = 3
+	phpModuleRetryDelay    = time.Second
+)
+
 func fetchPHPModules(url string) ([]string, error) {
-	resp, err := http.Get(url)
+	client := &http.Client{Timeout: phpModuleFetchTimeout}
+	return fetchPHPModulesWithRetry(client, url, phpModuleFetchAttempts, phpModuleRetryDelay)
+}
+
+func fetchPHPModulesWithRetry(client *http.Client, url string, attempts int, retryDelay time.Duration) ([]string, error) {
+	if attempts < 1 {
+		attempts = 1
+	}
+	var lastErr error
+	for attempt := 1; attempt <= attempts; attempt++ {
+		modules, retryable, err := fetchPHPModulesOnce(client, url)
+		if err == nil {
+			return modules, nil
+		}
+		lastErr = err
+		if !retryable || attempt == attempts {
+			return nil, err
+		}
+		if retryDelay > 0 {
+			time.Sleep(retryDelay)
+		}
+	}
+	return nil, lastErr
+}
+
+func fetchPHPModulesOnce(client *http.Client, url string) ([]string, bool, error) {
+	resp, err := client.Get(url)
 	if err != nil {
-		return nil, err
+		return nil, true, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("fetching %s: status %s", url, resp.Status)
+		retryable := resp.StatusCode == http.StatusRequestTimeout ||
+			resp.StatusCode == http.StatusTooManyRequests ||
+			resp.StatusCode >= 500
+		return nil, retryable, fmt.Errorf("fetching %s: status %s", url, resp.Status)
 	}
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
+	body := bufio.NewReader(resp.Body)
+	header, err := body.Peek(2)
+	if err != nil && err != io.EOF {
+		return nil, true, err
 	}
-	var reader io.Reader = bytes.NewReader(data)
-	if gz, err := gzip.NewReader(bytes.NewReader(data)); err == nil {
+	var reader io.Reader = body
+	if len(header) == 2 && header[0] == 0x1f && header[1] == 0x8b {
+		gz, err := gzip.NewReader(body)
+		if err != nil {
+			return nil, false, fmt.Errorf("decompressing %s: %w", url, err)
+		}
 		defer gz.Close()
 		reader = gz
 	} else if strings.HasSuffix(strings.ToLower(url), ".gz") || strings.HasSuffix(strings.ToLower(url), ".tgz") {
-		return nil, fmt.Errorf("decompressing %s: %w", url, err)
+		return nil, false, fmt.Errorf("decompressing %s: not gzip data", url)
 	}
-	return phpModulesFromTar(reader)
+	modules, err := phpModulesFromTar(reader)
+	if err != nil {
+		return nil, true, err
+	}
+	return modules, false, nil
 }
 
 var phpModuleTarPattern = regexp.MustCompile(`^(?:\./)?lib/php/extensions/no-debug-non-zts-[^/]+/([^/]+)\.so$`)

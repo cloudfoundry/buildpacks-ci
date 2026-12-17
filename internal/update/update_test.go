@@ -11,7 +11,9 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/cloudfoundry/buildpacks-ci/internal/manifest"
 )
@@ -238,7 +240,8 @@ func TestParseDeprecationDate(t *testing.T) {
 	}
 }
 
-func TestFetchPHPModulesFromHTTPGzipTar(t *testing.T) {
+func testPHPModuleGzipTar(t *testing.T) []byte {
+	t.Helper()
 	var tarBuf bytes.Buffer
 	tw := tar.NewWriter(&tarBuf)
 	for _, entry := range []string{
@@ -264,9 +267,13 @@ func TestFetchPHPModulesFromHTTPGzipTar(t *testing.T) {
 	if err := gz.Close(); err != nil {
 		t.Fatal(err)
 	}
+	return gzBuf.Bytes()
+}
 
+func TestFetchPHPModulesFromHTTPGzipTar(t *testing.T) {
+	archive := testPHPModuleGzipTar(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write(gzBuf.Bytes())
+		_, _ = w.Write(archive)
 	}))
 	defer server.Close()
 
@@ -277,5 +284,42 @@ func TestFetchPHPModulesFromHTTPGzipTar(t *testing.T) {
 	want := []string{"curl", "sqlite3"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("modules = %v, want %v", got, want)
+	}
+}
+
+func TestFetchPHPModulesRetriesTransientFailure(t *testing.T) {
+	archive := testPHPModuleGzipTar(t)
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if requests.Add(1) == 1 {
+			http.Error(w, "temporary", http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write(archive)
+	}))
+	defer server.Close()
+
+	got, err := fetchPHPModulesWithRetry(&http.Client{Timeout: time.Second}, server.URL+"/php-artifact.tar.gz", 3, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if requests.Load() != 2 {
+		t.Fatalf("requests = %d, want 2", requests.Load())
+	}
+	want := []string{"curl", "sqlite3"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("modules = %v, want %v", got, want)
+	}
+}
+
+func TestFetchPHPModulesTimesOut(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		<-r.Context().Done()
+	}))
+	defer server.Close()
+
+	_, err := fetchPHPModulesWithRetry(&http.Client{Timeout: 25 * time.Millisecond}, server.URL+"/php-artifact.tar.gz", 2, 0)
+	if err == nil {
+		t.Fatal("expected timeout error")
 	}
 }
