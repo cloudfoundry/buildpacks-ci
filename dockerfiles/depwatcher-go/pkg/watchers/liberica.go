@@ -62,7 +62,7 @@ func (w *LibericaWatcher) Check() ([]base.Internal, error) {
 		versions = append(versions, base.Internal{Ref: r.version()})
 	}
 
-	return base.SortJREVersions(versions), nil
+	return base.SortVersions(versions), nil
 }
 
 func (w *LibericaWatcher) In(ref string) (base.Release, error) {
@@ -147,7 +147,7 @@ func newestReleasePerLTSMajorVersion(releases []libericaRelease) []libericaRelea
 		for _, release := range sameMajor {
 			versions = append(versions, base.Internal{Ref: release.version()})
 		}
-		newestRef := base.SortJREVersions(versions)[len(versions)-1].Ref
+		newestRef := base.SortVersions(versions)[len(versions)-1].Ref
 		for _, release := range sameMajor {
 			if release.version() == newestRef {
 				newest = append(newest, release)

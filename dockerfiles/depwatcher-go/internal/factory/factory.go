@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/cloudfoundry/libbuildpack"
+
 	"github.com/cloudfoundry/buildpacks-ci/depwatcher-go/pkg/base"
 	"github.com/cloudfoundry/buildpacks-ci/depwatcher-go/pkg/semver"
 	"github.com/cloudfoundry/buildpacks-ci/depwatcher-go/pkg/watchers"
@@ -365,21 +367,16 @@ func CheckWithClient(source Source, currentVersion *base.Internal, client base.H
 	}
 
 	if currentVersion != nil {
-		current, err := semver.Parse(currentVersion.Ref)
-		if err == nil {
-			jre := isJRESource(source)
+		if _, err := semver.Parse(currentVersion.Ref); err == nil {
 			var filtered []base.Internal
 			for _, v := range versions {
-				vSemver, err := semver.Parse(v.Ref)
-				if err != nil {
+				// Keep versions we cannot parse rather than risk dropping a
+				// release the watcher found.
+				if _, err := semver.Parse(v.Ref); err != nil {
 					filtered = append(filtered, v)
 					continue
 				}
-				older := vSemver.LessThan(current)
-				if jre {
-					older = vSemver.LessThanJRE(current)
-				}
-				if !older {
+				if libbuildpack.CompareVersions(v.Ref, currentVersion.Ref) >= 0 {
 					filtered = append(filtered, v)
 				}
 			}
@@ -388,18 +385,6 @@ func CheckWithClient(source Source, currentVersion *base.Internal, client base.H
 	}
 
 	return versions, nil
-}
-
-// isJRESource reports whether a source publishes JRE releases, which need
-// JRE (JEP 322) version ordering.
-func isJRESource(source Source) bool {
-	switch source.Type {
-	case "liberica", "zulu":
-		return true
-	case "github_releases":
-		return watchers.IsSapMachineRepo(source.Repo)
-	}
-	return false
 }
 
 func In(source Source, version base.Internal) (interface{}, error) {

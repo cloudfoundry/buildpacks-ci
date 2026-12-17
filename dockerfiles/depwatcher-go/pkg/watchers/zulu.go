@@ -190,7 +190,7 @@ func (w *ZuluWatcher) fetchAllLatestVersions() ([]base.Internal, error) {
 		internals = append(internals, base.Internal{Ref: version})
 	}
 
-	return base.SortJREVersions(internals), nil
+	return base.SortVersions(internals), nil
 }
 
 func isStandardZuluPackage(name, packageType string) bool {

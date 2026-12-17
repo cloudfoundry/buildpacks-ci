@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"sort"
 	"strings"
 	"time"
 
@@ -39,16 +38,7 @@ func (w *NodeLTSWatcher) Check() ([]base.Internal, error) {
 		internals = append(internals, base.Internal{Ref: v})
 	}
 
-	sort.Slice(internals, func(i, j int) bool {
-		vi, err1 := semver.Parse(internals[i].Ref)
-		vj, err2 := semver.Parse(internals[j].Ref)
-		if err1 != nil || err2 != nil {
-			return internals[i].Ref < internals[j].Ref
-		}
-		return vi.LessThan(vj)
-	})
-
-	return internals, nil
+	return base.SortVersions(internals), nil
 }
 
 func (w *NodeLTSWatcher) In(ref string) (base.Release, error) {

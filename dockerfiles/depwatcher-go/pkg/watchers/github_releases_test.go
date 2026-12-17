@@ -73,8 +73,8 @@ var _ = Describe("GithubReleasesWatcher", func() {
 	)
 
 	Describe("Check", func() {
-		DescribeTable("uses JRE build ordering only for SapMachine",
-			func(repo string, expectedRefs []string) {
+		DescribeTable("sorts JEP 322 version builds",
+			func(repo string) {
 				releases := `[
 					{"tag_name": "sapmachine-21.0.12", "prerelease": false},
 					{"tag_name": "sapmachine-21.0.12+10", "prerelease": false},
@@ -91,10 +91,10 @@ var _ = Describe("GithubReleasesWatcher", func() {
 				for _, version := range versions {
 					refs = append(refs, version.Ref)
 				}
-				Expect(refs).To(Equal(expectedRefs))
+				Expect(refs).To(Equal([]string{"21.0.12", "21.0.12+0", "21.0.12+10", "21.0.12.1+1"}))
 			},
-			Entry("SapMachine source", "SAP/SapMachine", []string{"21.0.12", "21.0.12+0", "21.0.12+10", "21.0.12.1+1"}),
-			Entry("other GitHub source", "test/repo", []string{"21.0.12+0", "21.0.12+10", "21.0.12.1+1", "21.0.12"}),
+			Entry("SapMachine source", "SAP/SapMachine"),
+			Entry("other GitHub source", "test/repo"),
 		)
 
 		Context("when there are multiple releases", func() {
@@ -353,10 +353,10 @@ var _ = Describe("GithubReleasesWatcher", func() {
 					versions, err := watcher.Check()
 					Expect(err).NotTo(HaveOccurred())
 					Expect(versions).To(HaveLen(5))
-					Expect(versions[0].Ref).To(Equal("17.0.18+8"))
-					Expect(versions[1].Ref).To(Equal("17.0.18"))
-					Expect(versions[2].Ref).To(Equal("21.0.10+7"))
-					Expect(versions[3].Ref).To(Equal("21.0.10"))
+					Expect(versions[0].Ref).To(Equal("17.0.18"))
+					Expect(versions[1].Ref).To(Equal("17.0.18+8"))
+					Expect(versions[2].Ref).To(Equal("21.0.10"))
+					Expect(versions[3].Ref).To(Equal("21.0.10+7"))
 					Expect(versions[4].Ref).To(Equal("27+7"))
 				})
 

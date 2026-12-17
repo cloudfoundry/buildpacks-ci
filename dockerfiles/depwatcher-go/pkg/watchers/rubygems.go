@@ -3,10 +3,8 @@ package watchers
 import (
 	"encoding/json"
 	"fmt"
-	"sort"
 
 	"github.com/cloudfoundry/buildpacks-ci/depwatcher-go/pkg/base"
-	"github.com/cloudfoundry/buildpacks-ci/depwatcher-go/pkg/semver"
 )
 
 type RubygemsWatcher struct {
@@ -48,28 +46,19 @@ func (w *RubygemsWatcher) Check() ([]base.Internal, error) {
 		}
 	}
 
-	// Sort by semver (descending - newest first)
-	sort.Slice(stableReleases, func(i, j int) bool {
-		vi, err1 := semver.Parse(stableReleases[i].Number)
-		vj, err2 := semver.Parse(stableReleases[j].Number)
-		if err1 != nil || err2 != nil {
-			return stableReleases[i].Number > stableReleases[j].Number
-		}
-		return vj.LessThan(vi)
-	})
+	// Sort using the shared ordering, then keep the 10 newest versions.
+	var internals []base.Internal
+	for _, r := range stableReleases {
+		internals = append(internals, base.Internal{Ref: r.Number})
+	}
+	internals = base.SortVersions(internals)
 
-	// Take last 10 and reverse (oldest to newest)
-	count := len(stableReleases)
+	count := len(internals)
 	if count > 10 {
 		count = 10
 	}
 
-	result := make([]base.Internal, count)
-	for i := 0; i < count; i++ {
-		result[i] = base.Internal{Ref: stableReleases[count-1-i].Number}
-	}
-
-	return result, nil
+	return internals[len(internals)-count:], nil
 }
 
 // In returns detailed information about a specific RubyGem version.

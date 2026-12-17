@@ -172,17 +172,16 @@ The token is automatically injected as `OAUTH_AUTHORIZATION_TOKEN` and redacted 
 - `fetch_source`: Fetch source tarball if no matching assets (default: false)
 - `version_filter`: Semver pattern matching
 
-### Java Dependencies Configuration
+### Version ordering
 
-Liberica, Zulu, and `github_releases` for `SAP/SapMachine` use JRE (JEP 322)
-ordering for both release sorting and current-version filtering. Extra version
-fields are compared first, then the build number; a missing field or build is
-lowest:
+Release sorting and current-version filtering use `libbuildpack.CompareVersions`,
+the same JEP 322 aware ordering that staging uses. Numeric versions are compared
+field by field, then by build number; a missing field or build is lowest:
 `21.0.12 < 21.0.12+0 < 21.0.12+10 < 21.0.12+11 < 21.0.12.1+1 < 21.0.12.1+2` and
 `21.0.10 < 21.0.10.0.1 < 21.0.10.1`.
-Other sources retain their existing ordering. To add another JRE source, extend
-`isJRESource` in `internal/factory/factory.go` and use `base.SortJREVersions`
-in its watcher.
+Other versions use semver ordering (a pre-release sorts before its release),
+falling back to string comparison. The ordering is not source-specific: Liberica,
+Zulu, SapMachine and the other GitHub sources all use it.
 
 **Maven Repositories:**
 ```json

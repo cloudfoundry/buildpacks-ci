@@ -58,7 +58,7 @@ func TestFactory(t *testing.T) {
 
 var _ = Describe("Factory Unit Tests", func() {
 	Describe("CheckWithClient", func() {
-		DescribeTable("filters the current version using source-specific ordering",
+		DescribeTable("filters versions older than the current version",
 			func(repo, currentRef string, expectedRefs []string) {
 				mockClient := newMockHTTPClient()
 				mockClient.responses[fmt.Sprintf("https://api.github.com/repos/%s/releases?per_page=100&page=1", repo)] = `[
@@ -77,7 +77,7 @@ var _ = Describe("Factory Unit Tests", func() {
 			},
 			Entry("SapMachine bare current version", "SAP/SapMachine", "21.0.12", []string{"21.0.12", "21.0.12+0", "21.0.12+10"}),
 			Entry("SapMachine numbered current version", "SAP/SapMachine", "21.0.12+0", []string{"21.0.12+0", "21.0.12+10"}),
-			Entry("other GitHub source", "test/repo", "21.0.12", []string{"21.0.12"}),
+			Entry("other GitHub source", "test/repo", "21.0.12", []string{"21.0.12", "21.0.12+0", "21.0.12+10"}),
 		)
 
 		It("keeps Liberica builds newer than an unsuffixed current version", func() {
