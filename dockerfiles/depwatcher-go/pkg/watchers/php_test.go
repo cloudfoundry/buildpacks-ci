@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -12,12 +13,16 @@ import (
 	"github.com/cloudfoundry/buildpacks-ci/depwatcher-go/pkg/watchers"
 )
 
+var phpCacheBuster = regexp.MustCompile(`&t=\d+$`)
+
 type mockPHPClient struct {
 	responses map[string]string
+	requested []string
 }
 
 func (m *mockPHPClient) Get(url string) (*http.Response, error) {
-	body, ok := m.responses[url]
+	m.requested = append(m.requested, url)
+	body, ok := m.responses[phpCacheBuster.ReplaceAllString(url, "")]
 	if !ok {
 		return &http.Response{
 			StatusCode: 404,
@@ -83,6 +88,13 @@ var _ = Describe("PHPWatcher", func() {
 				Expect(versions[0].Ref).To(Equal("8.2.0"))
 				Expect(versions[1].Ref).To(Equal("8.2.1"))
 				Expect(versions[2].Ref).To(Equal("8.2.2"))
+			})
+
+			It("bypasses the php.net CDN cache", func() {
+				_, err := watcher.Check("8.2")
+				Expect(err).NotTo(HaveOccurred())
+				Expect(mockClient.requested).To(HaveLen(1))
+				Expect(mockClient.requested[0]).To(MatchRegexp(`&max=1000&t=\d+$`))
 			})
 		})
 
