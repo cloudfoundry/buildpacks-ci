@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/cloudfoundry/buildpacks-ci/depwatcher-go/pkg/semver"
+	"github.com/cloudfoundry/libbuildpack"
 )
 
 // Internal represents a version reference returned by Check
@@ -35,25 +35,12 @@ type HTTPClient interface {
 	GetRaw(url string, headers http.Header) (*http.Response, error)
 }
 
-// SortVersions sorts a slice of Internal versions using semver comparison
-// Falls back to string comparison if semver parsing fails
+// SortVersions sorts a slice of Internal versions using the shared
+// libbuildpack.CompareVersions ordering, so watchers and staging agree on what
+// "latest" means.
 func SortVersions(internals []Internal) []Internal {
-	return sortVersions(internals, (*semver.Semver).LessThan)
-}
-
-// SortJREVersions sorts JRE releases with numeric build precedence.
-func SortJREVersions(internals []Internal) []Internal {
-	return sortVersions(internals, (*semver.Semver).LessThanJRE)
-}
-
-func sortVersions(internals []Internal, lessThan func(*semver.Semver, *semver.Semver) bool) []Internal {
-	sort.Slice(internals, func(i, j int) bool {
-		vi, erri := semver.Parse(internals[i].Ref)
-		vj, errj := semver.Parse(internals[j].Ref)
-		if erri == nil && errj == nil {
-			return lessThan(vi, vj)
-		}
-		return internals[i].Ref < internals[j].Ref
+	sort.SliceStable(internals, func(i, j int) bool {
+		return libbuildpack.CompareVersions(internals[i].Ref, internals[j].Ref) < 0
 	})
 	return internals
 }

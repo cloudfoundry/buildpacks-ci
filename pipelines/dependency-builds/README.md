@@ -334,12 +334,13 @@ Steps:
 
 ### JRE dependencies
 
-`openjdk` (Liberica), `zulu` and `sapmachine` use JRE (JEP 322) version ordering, so
-monthly patch releases (`21.0.12.1+1`) and rebuilds (`21.0.12+11`) replace the
-current version in the buildpack manifest. To add another JRE, add its dependency
-name to `JRE_DEPENDENCY_NAMES` in `tasks/update-buildpack-dependency/dependencies.rb`
-and its source to the depwatcher JRE ordering (see
-`dockerfiles/depwatcher-go/README.md`, "Java Dependencies Configuration").
+`openjdk` (Liberica), `zulu` and `sapmachine` build monthly patch releases
+(`21.0.12.1+1`) and rebuilds (`21.0.12+11`) that replace the current version in
+the buildpack manifest. depwatcher sorts all dependencies with
+`libbuildpack.CompareVersions` (see `dockerfiles/depwatcher-go/README.md`,
+"Version ordering"). The update task still compares build numbers only for these
+JRE dependency names (`JRE_DEPENDENCY_NAMES` in
+`tasks/update-buildpack-dependency/dependencies.rb`), so add a new JRE there too.
 
 ## How to retire a version line
 
