@@ -1,0 +1,6 @@
+VERSION_LINE: "22.X.X"
+VERSION_LINE_TYPE: "major"
+REMOVAL_STRATEGY: "keep_latest_released"
+DEPRECATION_DATE: "2027-04-30"
+DEPRECATION_LINK: "https://github.com/nodejs/Release"
+DEPRECATION_MATCH: null

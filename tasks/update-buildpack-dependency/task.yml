@@ -12,12 +12,11 @@ inputs:
   - name: buildpacks-ci
   - name: source
   - name: builds
+  - name: go-tasks
 outputs:
   - name: artifacts
 run:
-  path: ruby
-  args:
-    - buildpacks-ci/tasks/update-buildpack-dependency/run.rb
+  path: go-tasks/update-buildpack-dependency
 params:
   GPG_SIGNING_KEY_ID:
   GPG_SIGNING_KEY:

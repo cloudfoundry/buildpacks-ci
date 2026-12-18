@@ -1,0 +1,6 @@
+bz2
+curl
+enchant
+gd
+sqlite3
+zip

@@ -1,0 +1,15 @@
+---
+language: hwc
+default_versions:
+- name: hwc
+  version: 90.1.0
+dependencies:
+- name: hwc
+  version: 90.1.0
+  uri: https://buildpacks.cloudfoundry.org/dependencies/hwc/hwc_90.1.0_windows_x86-64_any-stack_55555555.zip
+  sha256: '5555555555555555555555555555555555555555555555555555555555555555'
+  cf_stacks:
+  - windows
+  source: https://github.com/cloudfoundry/hwc/archive/90.1.0.tar.gz
+  source_sha256: '6666666666666666666666666666666666666666666666666666666666666666'
+pre_package: scripts/build.sh

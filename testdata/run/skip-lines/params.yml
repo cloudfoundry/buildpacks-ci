@@ -1,0 +1,6 @@
+VERSION_LINE: "node-lts"
+VERSION_LINE_TYPE: null
+REMOVAL_STRATEGY: "keep_latest_released"
+DEPRECATION_DATE: null
+DEPRECATION_LINK: null
+DEPRECATION_MATCH: null

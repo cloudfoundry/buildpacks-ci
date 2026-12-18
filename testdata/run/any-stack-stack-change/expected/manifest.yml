@@ -1,0 +1,12 @@
+---
+language: nodejs
+dependencies:
+- name: yarn
+  version: 1.22.22
+  uri: https://buildpacks.cloudfoundry.org/dependencies/yarn/yarn_1.22.22_linux_noarch_any-stack_df064301.tgz
+  sha256: dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+  cf_stacks:
+  - cflinuxfs4
+  - cflinuxfs5
+  source: https://example.com/yarn/1.22.22.tar.gz
+  source_sha256: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc

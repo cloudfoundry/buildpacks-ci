@@ -1,0 +1,3 @@
+Add nginx 1.29.2, remove nginx 1.27.5
+
+for stack(s) cflinuxfs4, cflinuxfs5

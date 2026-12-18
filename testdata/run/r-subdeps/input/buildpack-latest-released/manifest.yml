@@ -1,0 +1,22 @@
+---
+language: r
+default_versions: []
+dependency_deprecation_dates:
+dependencies:
+- name: r
+  version: 4.3.3
+  uri: https://buildpacks.cloudfoundry.org/dependencies/r/r_4.3.3_linux_x64_cflinuxfs4_11111111.tgz
+  sha256: 1111111111111111111111111111111111111111111111111111111111111111
+  cf_stacks:
+  - cflinuxfs4
+  source: https://cran.r-project.org/src/base/R-4/R-4.3.3.tar.gz
+  source_sha256: 2222222222222222222222222222222222222222222222222222222222222222
+  dependencies:
+- name: r
+  version: 4.3.3
+  uri: https://buildpacks.cloudfoundry.org/dependencies/r/r_4.3.3_linux_x64_cflinuxfs5_11111111.tgz
+  sha256: 1111111111111111111111111111111111111111111111111111111111111111
+  cf_stacks:
+  - cflinuxfs5
+  source: https://cran.r-project.org/src/base/R-4/R-4.3.3.tar.gz
+  source_sha256: 2222222222222222222222222222222222222222222222222222222222222222

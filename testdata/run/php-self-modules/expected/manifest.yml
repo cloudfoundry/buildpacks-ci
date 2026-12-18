@@ -1,0 +1,70 @@
+---
+language: php
+default_versions:
+- name: php
+  version: 8.3.x
+- name: composer
+  version: 2.11.2
+dependency_deprecation_dates:
+- version_line: 8.4.x
+  name: php
+  date: 2028-12-31
+  link: http://php.net/supported-versions.php
+  match: 8.4.\d+
+- version_line: 8.5.x
+  name: php
+  date: 2028-12-31
+  link: http://php.net/supported-versions.php
+  match: 8.5.\d+
+- version_line: 3.13.x
+  name: python
+  date: 2029-10-10
+  link: https://www.python.org/
+dependencies:
+- name: composer
+  version: 2.11.2
+  uri: https://buildpacks.cloudfoundry.org/dependencies/composer/composer_2.11.2_linux_x64_any-stack_aaaaaaaa.tgz
+  sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  cf_stacks:
+  - cflinuxfs4
+  - cflinuxfs5
+  source: https://example.com/composer-2.11.2.tar.gz
+  source_sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+- name: php
+  version: 8.5.14
+  uri: https://example.invalid/php-artifact.tar.gz
+  sha256: '3333333333333333333333333333333333333333333333333333333333333333'
+  cf_stacks:
+  - cflinuxfs4
+  source: https://php.net/distributions/php-8.5.14.tar.gz
+  source_sha256: '4444444444444444444444444444444444444444444444444444444444444444'
+  dependencies:
+  - name: bz2
+    version: '1.1'
+  - name: curl
+  - name: enchant
+    version:
+  - name: gd
+  - name: sqlite3
+    version: '3.45'
+  - name: zip
+    version: 1.2
+- name: php
+  version: 8.5.14
+  uri: https://example.invalid/php-artifact.tar.gz
+  sha256: '3333333333333333333333333333333333333333333333333333333333333333'
+  cf_stacks:
+  - cflinuxfs5
+  source: https://php.net/distributions/php-8.5.14.tar.gz
+  source_sha256: '4444444444444444444444444444444444444444444444444444444444444444'
+  dependencies:
+  - name: bz2
+    version: '1.1'
+  - name: curl
+  - name: enchant
+    version:
+  - name: gd
+  - name: sqlite3
+    version: '3.45'
+  - name: zip
+    version: 1.2

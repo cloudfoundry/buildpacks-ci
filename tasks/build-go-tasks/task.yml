@@ -1,0 +1,14 @@
+---
+platform: linux
+image_resource:
+  type: registry-image
+  source:
+    repository: cfbuildpacks/ci
+    username: ((cfbuildpacks-dockerhub-user.username))
+    password: ((cfbuildpacks-dockerhub-user.password))
+inputs:
+  - name: buildpacks-ci
+outputs:
+  - name: go-tasks
+run:
+  path: buildpacks-ci/tasks/build-go-tasks/build.sh
