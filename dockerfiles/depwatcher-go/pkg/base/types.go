@@ -39,7 +39,7 @@ type HTTPClient interface {
 // libbuildpack.CompareVersions ordering, so watchers and staging agree on what
 // "latest" means.
 func SortVersions(internals []Internal) []Internal {
-	sort.Slice(internals, func(i, j int) bool {
+	sort.SliceStable(internals, func(i, j int) bool {
 		return libbuildpack.CompareVersions(internals[i].Ref, internals[j].Ref) < 0
 	})
 	return internals
