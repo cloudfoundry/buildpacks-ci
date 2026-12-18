@@ -312,6 +312,48 @@ func TestFetchPHPModulesRetriesTransientFailure(t *testing.T) {
 	}
 }
 
+func TestFetchPHPModulesRetriesTruncatedGzipHeader(t *testing.T) {
+	archive := testPHPModuleGzipTar(t)
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if requests.Add(1) == 1 {
+			_, _ = w.Write([]byte{0x1f, 0x8b})
+			return
+		}
+		_, _ = w.Write(archive)
+	}))
+	defer server.Close()
+
+	got, err := fetchPHPModulesWithRetry(&http.Client{Timeout: time.Second}, server.URL+"/php-artifact.tar.gz", 3, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if requests.Load() != 2 {
+		t.Fatalf("requests = %d, want 2", requests.Load())
+	}
+	want := []string{"curl", "sqlite3"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("modules = %v, want %v", got, want)
+	}
+}
+
+func TestFetchPHPModulesDoesNotRetryInvalidGzipHeader(t *testing.T) {
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		_, _ = w.Write([]byte{0x1f, 0x8b, 0x00, 0, 0, 0, 0, 0, 0, 0})
+	}))
+	defer server.Close()
+
+	_, err := fetchPHPModulesWithRetry(&http.Client{Timeout: time.Second}, server.URL+"/php-artifact.tar.gz", 3, 0)
+	if err == nil {
+		t.Fatal("expected invalid gzip header error")
+	}
+	if requests.Load() != 1 {
+		t.Fatalf("requests = %d, want 1", requests.Load())
+	}
+}
+
 func TestFetchPHPModulesTimesOut(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		<-r.Context().Done()

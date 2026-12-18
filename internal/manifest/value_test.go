@@ -45,6 +45,27 @@ func TestDocumentRendersChangedSectionsAndPreservesOthers(t *testing.T) {
 	}
 }
 
+func TestDocumentIndentsMultilineScalarsByNesting(t *testing.T) {
+	input := []byte("---\ndependencies: []\n")
+	doc, err := ParseDocument(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	deps := SeqValue(MapValue(
+		Field{Key: "name", Value: Str("node")},
+		Field{Key: "description", Value: Str("line one\n\nline three")},
+	))
+	doc.Set("dependencies", deps)
+	out, err := doc.Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "---\ndependencies:\n- name: node\n  description: |-\n    line one\n\n    line three\n"
+	if string(out) != want {
+		t.Fatalf("rendered:\n%s\nwant:\n%s", out, want)
+	}
+}
+
 // TestAgainstRealManifests runs when TEST_BUILDPACKS_DIR points at a sibling
 // checkout of cloudfoundry/buildpacks.
 func TestAgainstRealManifests(t *testing.T) {

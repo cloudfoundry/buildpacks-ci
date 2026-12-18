@@ -5,6 +5,7 @@ import (
 	"archive/tar"
 	"bufio"
 	"compress/gzip"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -764,7 +765,8 @@ func fetchPHPModulesOnce(client *http.Client, url string) ([]string, bool, error
 	if len(header) == 2 && header[0] == 0x1f && header[1] == 0x8b {
 		gz, err := gzip.NewReader(body)
 		if err != nil {
-			return nil, false, fmt.Errorf("decompressing %s: %w", url, err)
+			retryable := !errors.Is(err, gzip.ErrHeader)
+			return nil, retryable, fmt.Errorf("decompressing %s: %w", url, err)
 		}
 		defer gz.Close()
 		reader = gz

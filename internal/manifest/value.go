@@ -375,7 +375,7 @@ func renderTopBlock(key string, v *Value) ([]byte, error) {
 	case KindScalar:
 		b.WriteString(key)
 		b.WriteString(": ")
-		b.WriteString(renderScalar(v))
+		b.WriteString(renderScalar(v, 0))
 		b.WriteString("\n")
 	case KindSeq:
 		if len(v.Seq) == 0 {
@@ -418,7 +418,7 @@ func renderMapValue(b *strings.Builder, v *Value, indent int) {
 	switch v.Kind {
 	case KindScalar:
 		b.WriteString(" ")
-		b.WriteString(renderScalar(v))
+		b.WriteString(renderScalar(v, indent))
 		b.WriteString("\n")
 	case KindSeq:
 		if len(v.Seq) == 0 {
@@ -448,7 +448,7 @@ func renderSeq(b *strings.Builder, v *Value, indent int) {
 		switch item.Kind {
 		case KindScalar:
 			b.WriteString(" ")
-			b.WriteString(renderScalar(item))
+			b.WriteString(renderScalar(item, indent))
 			b.WriteString("\n")
 		case KindSeq:
 			if len(item.Seq) == 0 {
@@ -499,19 +499,19 @@ var (
 	psychOctalDigit89   = regexp.MustCompile(`^0[0-7]*[89]`)
 )
 
-func renderScalar(v *Value) string {
+func renderScalar(v *Value, indent int) string {
 	if v.Tag != "" && v.Tag != "!!str" {
 		if v.Tag == "!!timestamp" || v.Tag == "!!int" || v.Tag == "!!float" || v.Tag == "!!bool" {
 			return v.Scalar
 		}
 	}
-	return quoteString(v.Scalar)
+	return quoteString(v.Scalar, indent)
 }
 
-func quoteString(s string) string {
+func quoteString(s string, indent int) string {
 	// Mirrors the style decision in Psych::Visitors::YAMLTree#visit_String.
 	if strings.Contains(s, "\n") && strings.TrimRight(s, "\n") != "" {
-		return literalBlock(s)
+		return literalBlock(s, indent+2)
 	}
 	if s == "<<" {
 		return singleQuote(s)
@@ -538,7 +538,7 @@ func singleQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
 }
 
-func literalBlock(s string) string {
+func literalBlock(s string, contentIndent int) string {
 	// Trailing newlines select keep/chomp indicators like Psych's literal style.
 	body := strings.TrimRight(s, "\n")
 	trailing := len(s) - len(body)
@@ -551,8 +551,11 @@ func literalBlock(s string) string {
 	b.WriteString("|")
 	b.WriteString(chomp)
 	for _, line := range lines {
-		b.WriteString("\n  ")
-		b.WriteString(line)
+		b.WriteString("\n")
+		if line != "" {
+			writeIndent(&b, contentIndent)
+			b.WriteString(line)
+		}
 	}
 	if trailing > 0 {
 		b.WriteString("\n")
@@ -653,6 +656,14 @@ func plainAllowed(s string) bool {
 	}
 	if strings.TrimSpace(s) != s {
 		return false
+	}
+	switch s[0] {
+	case ',', '[', ']', '{', '}', '#', '&', '*', '!', '|', '>', '\'', '"', '%', '@', '`':
+		return false
+	case '-', '?', ':':
+		if len(s) == 1 || s[1] == ' ' || s[1] == '\t' || s[1] == '\n' || s[1] == '\r' {
+			return false
+		}
 	}
 	if strings.Contains(s, ": ") || strings.Contains(s, " #") || strings.HasSuffix(s, ":") {
 		return false

@@ -42,12 +42,20 @@ func TestPsychScalarQuoting(t *testing.T) {
 		{" foo", `" foo"`},
 		{"it's", "it's"},
 		{"foo\"bar", "foo\"bar"},
+		{"\"quoted\"", "'\"quoted\"'"},
+		{"[\"curl\"]", "'[\"curl\"]'"},
+		{"{\"a\": 1}", "'{\"a\": 1}'"},
+		{"-foo\"bar", "-foo\"bar"},
+		{"- foo\"bar", "'- foo\"bar'"},
+		{"#foo\"bar", "'#foo\"bar'"},
+		{"'foo\"bar", "'''foo\"bar'"},
+		{"@foo\"bar", "'@foo\"bar'"},
 		{"foo: bar's", "'foo: bar''s'"},
 		{"<<", "'<<'"},
 		{"", "''"},
 	}
 	for _, tc := range cases {
-		if got := quoteString(tc.input); got != tc.want {
+		if got := quoteString(tc.input, 0); got != tc.want {
 			t.Errorf("quoteString(%q) = %q, want %q", tc.input, got, tc.want)
 		}
 	}
@@ -56,7 +64,7 @@ func TestPsychScalarQuoting(t *testing.T) {
 func TestPsychScalarQuotingWhenQuotingNeededWithQuotes(t *testing.T) {
 	// A string containing a single quote that also needs quoting uses YAML
 	// single-quote escaping rather than double quotes.
-	if got := quoteString("foo: bar's"); got != "'foo: bar''s'" {
+	if got := quoteString("foo: bar's", 0); got != "'foo: bar''s'" {
 		t.Fatalf("got %q", got)
 	}
 }
